@@ -1,8 +1,8 @@
 import { Navbar } from "@/components/layout/navbar";
 import { ListingCard } from "@/components/listings/listing-card";
-import { MOCK_LISTINGS } from "@/lib/mock-data";
+import { useListings } from "@/hooks/use-listings";
+import { formatPrice, formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { 
   Select,
@@ -13,15 +13,30 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Filter, ChevronDown } from "lucide-react";
+import { Filter, Loader2 } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { useState } from "react";
+import carImage from "@assets/stock_images/modern_white_car_sed_0410453f.jpg";
+import houseImage from "@assets/stock_images/modern_luxury_villa__c8afbb8e.jpg";
+import phoneImage from "@assets/stock_images/latest_smartphone_bl_869c9abb.jpg";
+import laptopImage from "@assets/stock_images/modern_laptop_open_o_82812261.jpg";
+
+const placeholderImages: Record<string, string> = {
+  "Vehicles": carImage,
+  "Real Estate": houseImage,
+  "Phones": phoneImage,
+  "Computing": laptopImage,
+};
 
 export default function SearchResults() {
+  const [category, setCategory] = useState<string>();
+  const { data: listings, isLoading } = useListings({ category });
+
   return (
     <div className="min-h-screen bg-background pb-10">
       <Navbar />
@@ -41,16 +56,16 @@ export default function SearchResults() {
             <div className="hidden md:block space-y-6 bg-card p-4 rounded-xl border shadow-sm h-fit sticky top-24">
               <div>
                 <h3 className="font-semibold mb-4">Category</h3>
-                <Select defaultValue="all">
+                <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Categories</SelectItem>
-                    <SelectItem value="vehicles">Vehicles</SelectItem>
-                    <SelectItem value="real-estate">Real Estate</SelectItem>
-                    <SelectItem value="phones">Phones</SelectItem>
-                    <SelectItem value="computers">Computers</SelectItem>
+                    <SelectItem value="Vehicles">Vehicles</SelectItem>
+                    <SelectItem value="Real Estate">Real Estate</SelectItem>
+                    <SelectItem value="Phones">Phones</SelectItem>
+                    <SelectItem value="Computing">Computing</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -94,7 +109,7 @@ export default function SearchResults() {
                 </AccordionItem>
               </Accordion>
 
-              <Button className="w-full">Apply Filters</Button>
+              <Button className="w-full" onClick={() => setCategory(undefined)}>Clear Filters</Button>
             </div>
           </aside>
 
@@ -103,7 +118,7 @@ export default function SearchResults() {
             <div className="flex items-center justify-between mb-6">
               <h1 className="text-2xl font-bold">
                 Search Results
-                <span className="text-muted-foreground text-lg font-normal ml-2">({MOCK_LISTINGS.length} items)</span>
+                {listings && <span className="text-muted-foreground text-lg font-normal ml-2">({listings.length} items)</span>}
               </h1>
               <div className="flex items-center gap-2">
                 <span className="text-sm text-muted-foreground hidden sm:inline">Sort by:</span>
@@ -120,18 +135,41 @@ export default function SearchResults() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-              {MOCK_LISTINGS.map((listing) => (
-                <ListingCard key={listing.id} {...listing} />
-              ))}
-              {MOCK_LISTINGS.map((listing) => (
-                <ListingCard key={`${listing.id}-dup`} {...listing} id={`${listing.id}-dup`} />
-              ))}
-            </div>
-            
-            <div className="mt-8 flex justify-center">
-               <Button variant="outline" className="w-full md:w-auto">Load More Results</Button>
-            </div>
+            {isLoading ? (
+              <div className="flex justify-center py-20">
+                <Loader2 className="h-12 w-12 animate-spin text-primary" />
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+                  {listings?.map((listing) => (
+                    <ListingCard 
+                      key={listing.id}
+                      id={listing.id.toString()}
+                      title={listing.title}
+                      price={formatPrice(listing.price, listing.currency)}
+                      location={listing.location}
+                      date={formatDate(listing.createdAt)}
+                      image={placeholderImages[listing.category] || carImage}
+                      category={listing.category}
+                      isFeatured={listing.isFeatured}
+                    />
+                  ))}
+                </div>
+                
+                {listings && listings.length > 0 && (
+                  <div className="mt-8 flex justify-center">
+                    <Button variant="outline" className="w-full md:w-auto">Load More Results</Button>
+                  </div>
+                )}
+
+                {listings && listings.length === 0 && (
+                  <div className="text-center py-20">
+                    <p className="text-muted-foreground text-lg">No listings found. Try adjusting your filters.</p>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       </main>

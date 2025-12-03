@@ -1,16 +1,42 @@
 import { Navbar } from "@/components/layout/navbar";
-import { MOCK_LISTINGS } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { MapPin, Calendar, Share2, Flag, Phone, MessageCircle, ShieldCheck } from "lucide-react";
+import { MapPin, Calendar, Share2, Flag, Phone, MessageCircle, ShieldCheck, Loader2 } from "lucide-react";
 import { useRoute, Link } from "wouter";
+import { useListing } from "@/hooks/use-listings";
+import { formatPrice, formatDate } from "@/lib/format";
 import NotFound from "@/pages/not-found";
+import carImage from "@assets/stock_images/modern_white_car_sed_0410453f.jpg";
+import houseImage from "@assets/stock_images/modern_luxury_villa__c8afbb8e.jpg";
+import phoneImage from "@assets/stock_images/latest_smartphone_bl_869c9abb.jpg";
+import laptopImage from "@assets/stock_images/modern_laptop_open_o_82812261.jpg";
+
+const placeholderImages: Record<string, string> = {
+  "Vehicles": carImage,
+  "Real Estate": houseImage,
+  "Phones": phoneImage,
+  "Computing": laptopImage,
+};
 
 export default function ListingDetail() {
   const [match, params] = useRoute("/listing/:id");
-  const listing = MOCK_LISTINGS.find(l => l.id === params?.id);
+  const listingId = params?.id ? parseInt(params.id) : 0;
+  const { data: listing, isLoading, error } = useListing(listingId);
 
-  if (!listing) return <NotFound />;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="flex justify-center items-center py-20">
+          <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !listing) return <NotFound />;
+
+  const placeholderImage = placeholderImages[listing.category] || carImage;
 
   return (
     <div className="min-h-screen bg-background pb-10">
@@ -25,12 +51,12 @@ export default function ListingDetail() {
             {/* Image Gallery (Mock) */}
             <div className="rounded-xl overflow-hidden border shadow-sm bg-black/5 aspect-[4/3] relative">
               <img 
-                src={listing.image} 
+                src={placeholderImage} 
                 alt={listing.title} 
                 className="w-full h-full object-contain bg-black"
               />
               <div className="absolute bottom-4 right-4 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-                1/5 Photos
+                1/{listing.images.length || 1} Photos
               </div>
             </div>
 
@@ -41,7 +67,7 @@ export default function ListingDetail() {
                    <h1 className="text-2xl md:text-3xl font-bold mb-2">{listing.title}</h1>
                    <div className="flex items-center gap-4 text-muted-foreground text-sm">
                      <span className="flex items-center gap-1"><MapPin className="h-4 w-4"/> {listing.location}</span>
-                     <span className="flex items-center gap-1"><Calendar className="h-4 w-4"/> {listing.date}</span>
+                     <span className="flex items-center gap-1"><Calendar className="h-4 w-4"/> {formatDate(listing.createdAt)}</span>
                      <span className="px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground text-xs font-medium">{listing.category}</span>
                    </div>
                 </div>
@@ -69,15 +95,18 @@ export default function ListingDetail() {
               <div className="space-y-4">
                 <h3 className="font-semibold text-lg">Specs</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
-                  <div className="flex justify-between p-3 bg-muted/30 rounded-lg">
-                    <span className="text-muted-foreground">Condition</span>
-                    <span className="font-medium">Used - Good</span>
-                  </div>
-                  <div className="flex justify-between p-3 bg-muted/30 rounded-lg">
-                    <span className="text-muted-foreground">Brand</span>
-                    <span className="font-medium">Original</span>
-                  </div>
-                  {/* Add more mock specs based on category if needed */}
+                  {listing.condition && (
+                    <div className="flex justify-between p-3 bg-muted/30 rounded-lg">
+                      <span className="text-muted-foreground">Condition</span>
+                      <span className="font-medium">{listing.condition}</span>
+                    </div>
+                  )}
+                  {listing.brand && (
+                    <div className="flex justify-between p-3 bg-muted/30 rounded-lg">
+                      <span className="text-muted-foreground">Brand</span>
+                      <span className="font-medium">{listing.brand}</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -88,7 +117,7 @@ export default function ListingDetail() {
             <div className="bg-card rounded-xl border shadow-sm p-6 sticky top-24">
               <div className="mb-6">
                 <p className="text-sm text-muted-foreground mb-1">Price</p>
-                <p className="text-3xl font-bold text-primary">{listing.price}</p>
+                <p className="text-3xl font-bold text-primary">{formatPrice(listing.price, listing.currency)}</p>
               </div>
 
               <div className="space-y-3">
@@ -103,11 +132,11 @@ export default function ListingDetail() {
               <div className="mt-6 pt-6 border-t">
                 <div className="flex items-center gap-4 mb-4">
                   <div className="h-12 w-12 rounded-full bg-gray-200 flex items-center justify-center font-bold text-xl text-gray-500">
-                    S
+                    {listing.sellerName[0].toUpperCase()}
                   </div>
                   <div>
-                    <p className="font-bold">Seller Name</p>
-                    <p className="text-xs text-muted-foreground">Member since 2021</p>
+                    <p className="font-bold">{listing.sellerName}</p>
+                    <p className="text-xs text-muted-foreground">Member since {new Date(listing.createdAt).getFullYear()}</p>
                   </div>
                 </div>
                 <Link href="/seller/1">

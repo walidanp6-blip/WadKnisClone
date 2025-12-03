@@ -2,11 +2,26 @@ import { Navbar } from "@/components/layout/navbar";
 import { CategoryGrid } from "@/components/home/category-grid";
 import { ListingCard } from "@/components/listings/listing-card";
 import { Button } from "@/components/ui/button";
-import { MOCK_LISTINGS } from "@/lib/mock-data";
-import { ArrowRight } from "lucide-react";
+import { useListings } from "@/hooks/use-listings";
+import { formatPrice, formatDate } from "@/lib/format";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { Link } from "wouter";
+import carImage from "@assets/stock_images/modern_white_car_sed_0410453f.jpg";
+import houseImage from "@assets/stock_images/modern_luxury_villa__c8afbb8e.jpg";
+import phoneImage from "@assets/stock_images/latest_smartphone_bl_869c9abb.jpg";
+import laptopImage from "@assets/stock_images/modern_laptop_open_o_82812261.jpg";
+
+const placeholderImages: Record<string, string> = {
+  "Vehicles": carImage,
+  "Real Estate": houseImage,
+  "Phones": phoneImage,
+  "Computing": laptopImage,
+};
 
 export default function Home() {
+  const { data: allListings, isLoading: allLoading } = useListings();
+  const { data: featuredListings, isLoading: featuredLoading } = useListings({ isFeatured: true });
+
   return (
     <div className="min-h-screen bg-background pb-20">
       <Navbar />
@@ -56,11 +71,27 @@ export default function Home() {
               <Button variant="link" className="text-primary">View All <ArrowRight className="ml-1 h-4 w-4" /></Button>
             </Link>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {MOCK_LISTINGS.filter(l => l.isFeatured).map((listing) => (
-              <ListingCard key={listing.id} {...listing} />
-            ))}
-          </div>
+          {featuredLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+              {featuredListings?.map((listing) => (
+                <ListingCard 
+                  key={listing.id}
+                  id={listing.id.toString()}
+                  title={listing.title}
+                  price={formatPrice(listing.price, listing.currency)}
+                  location={listing.location}
+                  date={formatDate(listing.createdAt)}
+                  image={placeholderImages[listing.category] || carImage}
+                  category={listing.category}
+                  isFeatured={listing.isFeatured}
+                />
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Recent Listings */}
@@ -71,11 +102,27 @@ export default function Home() {
               <Button variant="link" className="text-primary">View All <ArrowRight className="ml-1 h-4 w-4" /></Button>
             </Link>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {MOCK_LISTINGS.map((listing) => (
-              <ListingCard key={listing.id} {...listing} />
-            ))}
-          </div>
+          {allLoading ? (
+            <div className="flex justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+              {allListings?.slice(0, 8).map((listing) => (
+                <ListingCard 
+                  key={listing.id}
+                  id={listing.id.toString()}
+                  title={listing.title}
+                  price={formatPrice(listing.price, listing.currency)}
+                  location={listing.location}
+                  date={formatDate(listing.createdAt)}
+                  image={placeholderImages[listing.category] || carImage}
+                  category={listing.category}
+                  isFeatured={listing.isFeatured}
+                />
+              ))}
+            </div>
+          )}
         </section>
       </main>
 
